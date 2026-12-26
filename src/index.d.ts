@@ -15,6 +15,8 @@ export declare const LIST_PHOTOS: 'LIST_PHOTOS'
 export declare const PHOTO_SAVED: 'PHOTO_SAVED'
 export declare const PHOTO_LIST: 'PHOTO_LIST'
 export declare const PHOTO_RETRIEVED: 'PHOTO_RETRIEVED'
+export declare const GRID_REVISION: 'GRID_REVISION'
+export declare const DELETE_CAPTURE: 'DELETE_CAPTURE'
 
 export interface Identity {
   publicKey: Uint8Array
@@ -31,6 +33,7 @@ export interface IngressRecord {
   cipher?: string
   nonce?: string
   sig?: string
+  instrument?: string
   accountId?: string | null
   ts?: number
   recordedAt: number
@@ -109,6 +112,22 @@ export interface PhotoRetrieved {
   buffer: Uint8Array
 }
 
+export type GridMode = 'body' | 'face'
+
+export interface GridProfile {
+  device: string
+  mode: GridMode
+  ratios: Record<string, number | string>
+  isMirrored: boolean
+}
+
+export interface DeleteCaptureResult {
+  deleted: true
+  keys: string[]
+  photoId: string | null
+  photoDeleted: boolean
+}
+
 export declare class Medulla {
   constructor(storageDir: string, opts?: Record<string, unknown>)
   storageDir: string
@@ -117,17 +136,112 @@ export declare class Medulla {
   ready(): Promise<void>
   ingest(envelope: Envelope): Promise<CommitResponse>
   ingest(device: string, payload: unknown, cipher?: string, timestamp?: number): Promise<CommitResponse>
+  append(envelope: Envelope): Promise<CommitResponse>
+  getRecord(key: string): Promise<{ key: string; value: IngressRecord } | null>
+  ownsRecord(value: IngressRecord): boolean
   query(device: string, limit?: number): Promise<Array<{ key: string; value: IngressRecord }>>
   couple(accountId: string, publicKeyHex?: string, meta?: Record<string, unknown>): Promise<CouplingRecord>
   getCoupling(accountId: string): Promise<CouplingRecord | null>
   listCouplings(): Promise<CouplingRecord[]>
+
+  uncouple(accountId: string): Promise<{ accountId: string; removed: boolean }>
+  saveGridProfile(device: string, mode: GridMode, profile: { ratios: Record<string, number | string>; isMirrored?: boolean }): Promise<GridProfile>
+  getGridProfile(device: string, mode: GridMode): Promise<GridProfile | null>
+  deleteCapture(key: string): Promise<DeleteCaptureResult>
   signChallenge(challenge: string): Promise<ChallengeResponse>
   static verifyChallenge(challenge: string, signatureHex: string, publicKeyHex: string): boolean
   savePhoto(id: string, buffer: Uint8Array | string, meta?: Record<string, unknown>): Promise<PhotoSaved>
   getPhoto(id: string): Promise<PhotoRetrieved | null>
   listPhotos(limit?: number): Promise<PhotoEntry[]>
+  joinSwarm(): Promise<SwarmStatus>
+  swarmStatus(): SwarmStatus
+  linkHop(args: { hopAddress: string; conductID?: string; name?: string; timeoutMs?: number }): Promise<HopLink>
+  hopStatus(codename?: string): Promise<HopLink | HopLink[]>
+  listHopLinks(): Promise<HopLink[]>
+  hopReconnect(codename: string): Promise<HopLink>
+  hopForget(codename: string): Promise<{ forgotten: boolean; codename: string }>
+  hopConductionStart(codename: string): Promise<ConductionSync>
+  hopConductionStop(codename: string): Promise<ConductionSync>
+  hopConductionStatus(codename?: string): Promise<ConductionSync | ConductionSync[]>
+  suspend(): Promise<void>
+  resume(): Promise<void>
   close(): Promise<void>
 }
+
+export type HopLinkStatus = 'pending' | 'listening' | 'unbound' | 'error'
+
+export interface HopLinkEvent {
+  ts: number
+  event: 'created' | 'dial' | 'inform' | 'channel-open' | 'resume' | 'topic' | 'accepted' | 'rejected' | 'timeout' | 'error' | 'reconnect' | string
+  detail?: string
+}
+
+export interface HopLink {
+  codename: string
+  hopPublicKey: string
+  conductID: string
+  name: string | null
+  topic: string | null
+  status: HopLinkStatus
+  activeNetworkKey: string | null
+  createdAt: number
+  updatedAt?: number
+  lastSeenAt?: number
+  lastError: string | null
+  events?: HopLinkEvent[]
+  capabilities?: string[]
+  peers?: number
+}
+
+export type ConductionSyncStatus = 'idle' | 'unsupported' | 'waiting' | 'syncing' | 'synced' | 'error'
+
+export interface ConductionSync {
+  codename: string
+  conductID: string
+  hopPublicKey: string
+  enabled: boolean
+  status: ConductionSyncStatus
+  capabilities?: string[]
+  sourceLedgerKey?: string | null
+  sourceDriveKey?: string | null
+  sinkLedgerKey?: string | null
+  sinkDriveKey?: string | null
+  syncedKeys?: string[]
+  syncedCount: number
+  photoCount: number
+  bytes: number
+  latestKey?: string | null
+  lastRequestedAt?: number
+  lastSyncedAt?: number
+  lastError: string | null
+  pendingId?: string | null
+  dirty?: boolean
+}
+
+export interface SwarmStatus {
+  joined: boolean
+  topic: string | null
+  ledgerKey: string | null
+  peers: number
+  hopPeers: number
+  hopPending: number
+  hopTopics: number
+  suspended: boolean
+}
+
+export interface HopAddress {
+  hopPublicKey: string
+  codename: string
+  raw: string
+  invite?: {
+    name: string
+    accountId: string
+    expiresAt: number | null
+  }
+}
+
+export declare function parseHopAddress(value: string): HopAddress
+
 
 export declare function buildDbKey(device: string, timestamp?: number): string
 export declare function parsePacket(raw: string): Envelope

@@ -1,25 +1,34 @@
-// src/ingress.mjs — shared conduction protocol.
-// Host-agnostic: imported by the bare worklet (medulla.mjs) and by host apps
-// (via @conduction/medulla/ingress). Pure Node, no `bare`, no React Native.
+// src/ingress.mjs — shared conduction protocol (signing, envelopes, ledger keys).
+// Runs inside the Bare worker and under Node tests. Uses sodium-native, so host
+// (React Native) code must import `@conduction/medulla/protocol` instead.
 import b4a from 'b4a'
 import sodium from 'sodium-native'
+import {
+  PROTOCOL,
+  INGRESS_TELEMETRY,
+  EGRESS_TELEMETRY,
+  INGRESS_COMMITTED
+} from './rpc-protocol.mjs'
 
-export const PROTOCOL = 'conduction/medulla/v1'
-export const INGRESS_TELEMETRY = 'INGRESS_TELEMETRY'
-export const EGRESS_TELEMETRY = 'EGRESS_TELEMETRY'
-export const COUPLE = 'COUPLE'
-export const VERIFY = 'VERIFY'
-export const COUPLED = 'COUPLED'
-export const VERIFIED = 'VERIFIED'
-export const MEDULLA_READY = 'MEDULLA_READY'
-export const MEDULLA_ERROR = 'MEDULLA_ERROR'
-export const INGRESS_COMMITTED = 'INGRESS_COMMITTED'
-export const SAVE_PHOTO = 'SAVE_PHOTO'
-export const GET_PHOTO = 'GET_PHOTO'
-export const LIST_PHOTOS = 'LIST_PHOTOS'
-export const PHOTO_SAVED = 'PHOTO_SAVED'
-export const PHOTO_LIST = 'PHOTO_LIST'
-export const PHOTO_RETRIEVED = 'PHOTO_RETRIEVED'
+export {
+  PROTOCOL,
+  INGRESS_TELEMETRY,
+  EGRESS_TELEMETRY,
+  COUPLE,
+  VERIFY,
+  COUPLED,
+  VERIFIED,
+  MEDULLA_READY,
+  MEDULLA_ERROR,
+  INGRESS_COMMITTED,
+  SAVE_PHOTO,
+  GET_PHOTO,
+  LIST_PHOTOS,
+  PHOTO_SAVED,
+  PHOTO_LIST,
+  PHOTO_RETRIEVED,
+  GRID_REVISION
+} from './rpc-protocol.mjs'
 
 const NONCE_BYTES = 24
 

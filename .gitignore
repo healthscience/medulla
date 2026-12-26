@@ -16,5 +16,5 @@ android/build/
 android/local.properties
 ios/
 *.bundle
-!medulla.bundle
+prebuilds.zip
 .kilo/

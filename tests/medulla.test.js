@@ -124,6 +124,25 @@ describe('medulla core', () => {
     await expect(medulla.ingest({ ...env, id: '2', ts: Date.now() })).rejects.toThrow(/Replay/)
   })
 
+  it('recognizes its own records and rejects foreign instruments', async () => {
+    const env = buildEnvelope({
+      id: 'own-1',
+      from: 'radia',
+      device: 'radia',
+      action: INGRESS_TELEMETRY,
+      payload: { x: 1 },
+      ts: 5000
+    })
+    const res = await medulla.ingest(env)
+    const record = await medulla.getRecord(res.key)
+    expect(medulla.ownsRecord(record.value)).toBe(true)
+
+    const legacy = { ...record.value }
+    delete legacy.instrument
+    expect(medulla.ownsRecord(legacy)).toBe(true)
+    expect(medulla.ownsRecord({ ...legacy, instrument: 'foreign' })).toBe(false)
+  })
+
   it('couples account and signs/verifies challenge', async () => {
     const rec = await medulla.couple('account-abc', medulla.publicKeyHex)
     expect(rec.accountId).toBe('account-abc')

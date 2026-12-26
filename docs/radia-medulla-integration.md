@@ -134,13 +134,49 @@ worklet.IPC.write(JSON.stringify(env))
 ```
 Response contains `records` newest-first.
 
+### 6) HOP instrument coupling (current path)
+
+Radia accepts two coupling addresses:
+
+- `hop:<64-hex-HOP-public-key><codename>` — raw peer invite.
+- `hop-conduction:<base64url JSON>` — BentoBoxDS Conduction Instruments invite.
+  It must include `hopPublicKey` (or `publickey` / `peerkey`) and `codename`.
+  Missing HOP public keys are rejected explicitly; they must not fall back to a
+  legacy account coupling.
+
+Host → worklet:
+```json
+{ "id": "rpc-5", "action": "HOP_LINK", "payload": { "hopAddress": "hop-conduction:<...>" } }
+```
+Worklet creates a `pending` link immediately, dials `hopPublicKey`, and sends
+`peer-codename-inform` with `role: 'instrument'`. HOP must have staged the
+codename via `peer-share-codename` from BentoBoxDS. On success it replies
+`topic-reconnect-id { topic, codename, conductID }`; medulla joins the topic and
+marks the link `listening`.
+
+Statuses are `pending`, `listening` and `unbound`. The link record also includes
+a bounded `events` trace (`created`, `dial`, `inform`, `channel-open`, `topic`,
+`resume`, `accepted`, `rejected`, `timeout`, `reconnect`, `error`) and `peers`.
+`swarmStatus()` returns `peers`, `hopPeers`, `hopPending` and `hopTopics` so the
+Setup tab can distinguish swarm connectivity from HOP channel/topic progress.
+
+On launch, medulla joins every saved topic and sends `peer-reconnect-resume`.
+HOP matches by topic, not by the transient transport key, and replies
+`peer-reconnect-rejected` for an unknown topic; medulla then marks the link
+`unbound`.
+
 ## Radia UI/components to add
 
 1. **CouplingScreen** (first-time / uncoupled state)
    - Wait for `MEDULLA_READY` and `publicKey`.
    - Render QR from `{ v, type:'conduction-couple', instrument:'radia', publicKey, nonce, accountId }`.
-   - After BentoBoxDS confirms scan/registration (deep link, callback, or manual confirm), send `COUPLE`.
-   - Persist coupled state locally (AsyncStorage/MMKV) keyed by `accountId + publicKey`.
+   - Scan a BentoBoxDS `hop-conduction:` or `hop:<pubkey><codename>` invite and
+     send `HOP_LINK`. Show `pending` / `listening` / `unbound`, the last HOP
+     events, and `swarmStatus()` counts (`peers`, `hopPeers`, `hopPending`,
+     `hopTopics`). Legacy account QR records stay separate and can be removed
+     with `UNCOUPLE`.
+   - After BentoBoxDS confirms scan/registration through the legacy path, send
+     `COUPLE` and persist the account record locally.
 
 2. **Verification flow** (returning peer / topic-time check)
    - Request challenge from BentoBoxDS (or generate agreed challenge).
@@ -169,4 +205,7 @@ Response contains `records` newest-first.
 
 - Legacy `medulla.ingest(device, payload, cipher, timestamp)` still works in core/tests; prefer envelope form for new host code.
 - `examples/host-shell/App.js` in this package is a reference shell (React Native); radia may copy/adapt it. medulla ships no RN/Expo app code.
-- P2P pairing (`hyperswarm`/`secret-stream`) is declared but not fully wired; coupling/verification here is the account-auth path needed for BentoBoxDS sync-back.
+- P2P pairing is implemented through the HOP instrument link above; the
+  `conduction-couple` QR + COUPLE record remains the legacy account-auth path.
+- HOP coupling requires the BentoBoxDS invite to include the HOP node public key
+  and HOP to stage the codename via `peer-share-codename`.
