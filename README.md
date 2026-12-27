@@ -146,14 +146,13 @@ medulla/
 │   ├── medulla-core.mjs   identity + ledger + coupling + verify + ingest/query
 │   ├── rpc-protocol.mjs   bare-rpc command codes + envelope helpers
 │   ├── rpc-client.mjs     MedullaClient over bare-rpc
-│   └── ingress.mjs        protocol/envelope helpers (sign/verify/nonce/build)
-├── examples/
-│   └── host-shell/App.js  reference React Native host shell (copy/adapt in radia/cale)
-├── scripts/worker-stdio.mjs   bare runtime harness (smoke test only)
-├── tests/                 vitest suites (core, RPC, grid, photo, swarm)
-└── docs/
-    ├── agents/            module specs
-    └── radia-medulla-integration.md  handoff for radia coding agent
+│   ├── ingress.mjs        protocol/envelope helpers (sign/verify/nonce/build)
+│   ├── hop-protocol.mjs   HOP conduction osmosis protocol
+│   └── hop-address.mjs    HOP couple address helpers
+├── scripts/
+│   ├── worker-stdio.mjs   bare runtime harness (smoke test only)
+│   └── replicate-peer.mjs desktop replication peer CLI
+└── tests/                 vitest suites (core, RPC, grid, photo, swarm)
 ```
 
 ## Install
@@ -195,9 +194,8 @@ Medulla.verifyChallenge(signed.challenge, signed.signature, signed.publicKey) //
 
 Both are separate repos that `npm install @conduction/medulla` and layer their
 sensor/UI logic on top. Updates to medulla flow through **semver bumps**, never
-git cloning. `examples/host-shell/App.js` is a reference shell (React Native)
-to copy/adapt — medulla itself contains no RN/Expo app code. See
-`docs/radia-medulla-integration.md` for the radia handoff.
+git cloning. Medulla itself contains no RN/Expo app code; the reference host is
+radia (`App.js`, `host/screens.js`, `src/medulla-client.js`).
 
 ## Worker packaging
 

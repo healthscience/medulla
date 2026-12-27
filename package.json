@@ -36,7 +36,6 @@
     "src",
     "worker.mjs",
     "scripts/replicate-peer.mjs",
-    "docs",
     "README.md",
     "LICENSE"
   ],
