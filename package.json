@@ -1,6 +1,6 @@
 {
   "name": "@conduction/medulla",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "type": "module",
   "description": "Host-agnostic conduction core: identity, coupling/verification, authenticated ingress, append-only hyperbee ledger, Hyperdrive photo store and Hyperswarm replication. Ships a Bare Kit 3 worker.",
   "main": "src/index.mjs",
